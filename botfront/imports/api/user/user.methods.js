@@ -73,7 +73,7 @@ if (Meteor.isServer) {
                 setScopes(user, userId);
                 auditLog('Created an user', {
                     user: Meteor.user(),
-                    type: 'creae',
+                    type: 'created',
                     operation: 'user-created',
                     after: { user },
                     resId: userId,
@@ -88,36 +88,32 @@ if (Meteor.isServer) {
 
         'user.update'(user) {
             check(user, Object);
-            checkIfCan('users:w', { anyScope: true });
+            canEditUser(user._id);
             user.roles.forEach(({ project }) => {
                 checkIfCan('users:w', project === 'GLOBAL' ? null : project);
             });
-            try {
-                const userBefore = Meteor.users.findOne({ _id: user._id });
-                auditLog('Updated an user', {
-                    user: Meteor.user(),
-                    type: 'updated',
-                    resId: user._id,
-                    operation: 'user-updated',
-                    after: { user },
-                    before: { user: userBefore },
-                    resType: 'user',
-                });
-                Meteor.users.update(
-                    { _id: user._id },
-                    {
-                        $set: {
-                            profile: user.profile,
-                            'emails.0.address': user.emails[0].address,
-                            'emails.0.verified': true,
-                            roles: [], // re-added after
-                        },
+            const userBefore = Meteor.users.findOne({ _id: user._id });
+            auditLog('Updated an user', {
+                user: Meteor.user(),
+                type: 'updated',
+                resId: user._id,
+                operation: 'user-updated',
+                after: { user },
+                before: { user: userBefore },
+                resType: 'user',
+            });
+            Meteor.users.update(
+                { _id: user._id },
+                {
+                    $set: {
+                        profile: user.profile,
+                        'emails.0.address': user.emails[0].address,
+                        'emails.0.verified': true,
+                        roles: [], // re-added after
                     },
-                );
-                setScopes(user, user._id);
-            } catch (e) {
-                throw e;
-            }
+                },
+            );
+            setScopes(user, user._id);
         },
         // eslint-disable-next-line consistent-return
         'user.remove'(userId, options = {}) {
@@ -145,38 +141,34 @@ if (Meteor.isServer) {
         'user.removeByEmail'(email) {
             checkIfCan('users:w');
             check(email, String);
-            try {
-                const userBefore = Meteor.users.findOne({
-                    emails: [{
-                        address: email,
-                        verified: false,
-                    }],
-                });
-                const result = Meteor.users.remove({
-                    emails: [{
-                        address: email,
-                        verified: false,
-                    }],
-                });
-                const userAfter = Meteor.users.findOne({
-                    emails: [{
-                        address: email,
-                        verified: false,
-                    }],
-                });
+            const userBefore = Meteor.users.findOne({
+                emails: [{
+                    address: email,
+                    verified: false,
+                }],
+            });
+            const result = Meteor.users.remove({
+                emails: [{
+                    address: email,
+                    verified: false,
+                }],
+            });
+            const userAfter = Meteor.users.findOne({
+                emails: [{
+                    address: email,
+                    verified: false,
+                }],
+            });
 
-                auditLog('Deleted an user by email matching', {
-                    user: Meteor.user(),
-                    type: 'deleted',
-                    operation: 'user-deleted',
-                    before: { user: userBefore },
-                    after: { user: userAfter },
-                    resType: 'user',
-                });
-                return result;
-            } catch (e) {
-                throw e;
-            }
+            auditLog('Deleted an user by email matching', {
+                user: Meteor.user(),
+                type: 'deleted',
+                operation: 'user-deleted',
+                before: { user: userBefore },
+                after: { user: userAfter },
+                resType: 'user',
+            });
+            return result;
         },
 
         'user.changePassword'(userId, newPassword) {
@@ -184,40 +176,28 @@ if (Meteor.isServer) {
             check(userId, String);
             check(newPassword, String);
 
-            try {
-                const userBefore = Meteor.users.findOne({ _id: userId });
-                const result = Promise.await(Accounts.setPassword(userId, newPassword));
-                const userAfter = Meteor.users.findOne({ _id: userId });
-                auditLog('Changed user password', {
-                    user: Meteor.user(),
-                    type: 'updated',
-                    operation: 'user-updated',
-                    resId: userId,
-                    before: { user: userBefore },
-                    after: { user: userAfter },
-                    resType: 'user',
-                });
-                return result;
-            } catch (e) {
-                throw e;
-            }
+            const userBefore = Meteor.users.findOne({ _id: userId });
+            const result = Promise.await(Accounts.setPassword(userId, newPassword));
+            const userAfter = Meteor.users.findOne({ _id: userId });
+            auditLog('Changed user password', {
+                user: Meteor.user(),
+                type: 'updated',
+                operation: 'user-updated',
+                resId: userId,
+                before: { user: userBefore },
+                after: { user: userAfter },
+                resType: 'user',
+            });
+            return result;
         },
 
         'users.checkEmpty'() {
-            try {
-                // don't count EXTERNAL_CONSUMER for Welcome screen check
-                return Meteor.users.find({ username: { $ne: 'EXTERNAL_CONSUMER' } }).count() === 0;
-            } catch (e) {
-                throw e;
-            }
+            // don't count EXTERNAL_CONSUMER for Welcome screen check
+            return Meteor.users.find({ username: { $ne: 'EXTERNAL_CONSUMER' } }).count() === 0;
         },
 
         'users.getCount'() {
-            try {
-                return Meteor.users.find({ username: { $ne: 'EXTERNAL_CONSUMER' } }).count();
-            } catch (e) {
-                throw e;
-            }
+            return Meteor.users.find({ username: { $ne: 'EXTERNAL_CONSUMER' } }).count();
         },
 
         'user.verifyReCaptcha'(response) {
@@ -235,21 +215,20 @@ if (Meteor.isServer) {
                 {},
                 { fields: { 'settings.private.reCatpchaSecretServerKey': 1 } },
             );
+            // send as a form body, not in the URL: the URL is written to the logs
             const qs = queryString.stringify({ response, secret });
-            try {
-                this.unblock();
-                const url = `https://www.google.com/recaptcha/api/siteverify?${qs}`;
-                const reCaptchaAxios = axios.create();
-                addLoggingInterceptors(reCaptchaAxios, appMethodLogger);
-                const result = Promise.await(reCaptchaAxios.post(url));
-                if (result.data.success) return 'OK';
-                throw new Meteor.Error(
-                    '403',
-                    'Something went wrong when verifying the reCaptcha. Please try again.',
-                );
-            } catch (e) {
-                throw e;
-            }
+            this.unblock();
+            const url = 'https://www.google.com/recaptcha/api/siteverify';
+            const reCaptchaAxios = axios.create();
+            addLoggingInterceptors(reCaptchaAxios, appMethodLogger);
+            const result = Promise.await(reCaptchaAxios.post(url, qs, {
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            }));
+            if (result.data.success) return 'OK';
+            throw new Meteor.Error(
+                '403',
+                'Something went wrong when verifying the reCaptcha. Please try again.',
+            );
         },
     });
 }

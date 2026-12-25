@@ -29,6 +29,8 @@ Meteor.startup(function() {
         // Set ambiguous error messages on login errors
         // eslint-disable-next-line no-underscore-dangle
         Accounts._options.ambiguousErrorMessages = true;
+        // Users are only created server-side (initial setup, admin invites)
+        Accounts.config({ forbidClientAccountCreation: true });
 
         // Set up rate limiting on login
         Accounts.removeDefaultRateLimit();

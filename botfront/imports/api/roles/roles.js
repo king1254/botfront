@@ -30,6 +30,14 @@ export const checkIfCan = (permission, projectId, userId = null, options = {}) =
     throw new Meteor.Error('403', message);
 };
 
+// For endpoints called by Rasa: allow the API-key identity (EXTERNAL_CONSUMER),
+// otherwise require a logged-in user with the given permission on the project.
+export const checkIfExternalOrCan = (permission, projectId, user) => {
+    if (user && user.username === 'EXTERNAL_CONSUMER') return true;
+    if (!user || !user._id) throw new Meteor.Error('403', `${permission} required.`);
+    return checkIfCan(permission, projectId, user._id);
+};
+
 export const getUserScopes = (userId, rolesFilter) => {
     const userRoles = Meteor.roleAssignment.find({ user: { _id: userId || Meteor.userId() } }, { fields: { scope: 1, inheritedRoles: 1 } }).fetch();
     let activeScopes = [];

@@ -196,22 +196,18 @@ class TestCaseValidator {
     }
 
     validateTestCases = (files) => {
-        try {
-            const { testCaseFiles, otherFiles } = this.seperateIncomingFiles(files);
-            const validatedFiles = testCaseFiles.map(file => this.validateATestCaseFile(file));
-            const newSummaryLines = this.createSummary();
-            return [
-                [...otherFiles, ...validatedFiles],
-                {
-                    ...this.params,
-                    summary: [...this.summary, ...newSummaryLines],
-                    wipeFragments: this.wipeFragments,
-                    storyGroupsUsed: this.storyGroupsUsed,
-                },
-            ];
-        } catch (e) {
-            throw e;
-        }
+        const { testCaseFiles, otherFiles } = this.seperateIncomingFiles(files);
+        const validatedFiles = testCaseFiles.map(file => this.validateATestCaseFile(file));
+        const newSummaryLines = this.createSummary();
+        return [
+            [...otherFiles, ...validatedFiles],
+            {
+                ...this.params,
+                summary: [...this.summary, ...newSummaryLines],
+                wipeFragments: this.wipeFragments,
+                storyGroupsUsed: this.storyGroupsUsed,
+            },
+        ];
     }
 }
 

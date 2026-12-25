@@ -40,11 +40,7 @@ export default function UploadDropzone(props) {
         const reader = new FileReader();
         reader.onload = () => {
             setProcessing(false);
-            try {
-                onDropped(reader.result, file);
-            } catch (e) {
-                throw e;
-            }
+            onDropped(reader.result, file);
         };
 
         reader.onabort = () => handleError('file reading was aborted');

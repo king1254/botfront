@@ -4,10 +4,11 @@ import { WebApp } from 'meteor/webapp';
 import { getUser } from 'meteor/apollo';
 import { Accounts } from 'meteor/accounts-base';
 import axios from 'axios';
+import crypto from 'crypto';
 import { typeDefs, resolvers } from '../../api/graphql/index';
 import { can } from '../../lib/scopes';
 
-const MONGO_URL = process.env.MONGO_URL || `mongodb://localhost:${(process.env.METEOR_PORT || 3000) + 1}/meteor`;
+const MONGO_URL = process.env.MONGO_URL || `mongodb://localhost:${Number(process.env.METEOR_PORT || 3000) + 1}/meteor`;
 
 export const connectToDb = () => {
     mongoose.connect(MONGO_URL, {
@@ -22,7 +23,22 @@ export const connectToDb = () => {
     });
 };
 
+// constant-time comparison with the configured API key; no key configured means no access
+const isValidApiKey = (key) => {
+    if (!process.env.API_KEY || typeof key !== 'string') return false;
+    const expected = Buffer.from(process.env.API_KEY);
+    const given = Buffer.from(key);
+    return expected.length === given.length && crypto.timingSafeEqual(expected, given);
+};
+
 export const runAppolloServer = () => {
+    if (!process.env.API_KEY) {
+        // eslint-disable-next-line no-console
+        console.warn(
+            'WARNING: API_KEY is not set. Unauthenticated requests to /graphql (including Rasa) will be rejected. '
+            + 'Set the same API_KEY for Botfront and Rasa.',
+        );
+    }
     const server = new ApolloServer({
         typeDefs,
         resolvers,
@@ -30,7 +46,7 @@ export const runAppolloServer = () => {
             const { headers: { authorization } } = req;
             let user = await getUser(authorization);
             const isHealthcheck = (req?.method === 'GET' && req?.query?.query === 'query {healthCheck}');
-            if (!isHealthcheck && !user && process.env.API_KEY && process.env.API_KEY !== authorization) throw new AuthenticationError('Unauthorized');
+            if (!isHealthcheck && !user && !isValidApiKey(authorization)) throw new AuthenticationError('Unauthorized');
             if (!user) user = Meteor.users.findOne({ username: 'EXTERNAL_CONSUMER' });
             if (!user) {
                 Accounts.createUser({ username: 'EXTERNAL_CONSUMER' });
@@ -71,6 +87,10 @@ export const runAppolloServer = () => {
             if (response.data) {
                 if (response.data && response.data.data && response.data.data.healthCheck) {
                     res.statusCode = 200;
+                    res.end();
+                } else {
+                    // DB not connected: answer instead of leaving the request hanging
+                    res.statusCode = 503;
                     res.end();
                 }
             } else {

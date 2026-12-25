@@ -17,7 +17,7 @@ const {
     MAX_LOGGED_DATA_LENGTH = 100,
 } = process.env;
 
-const allowdKeysApp = [
+const allowedKeysApp = [
     'message',
     'level',
     'userId',
@@ -32,7 +32,7 @@ const allowdKeysApp = [
     'params',
 ];
 
-const allowdKeysAudit = [
+const allowedKeysAudit = [
     'level',
     'message',
     'user',
@@ -52,7 +52,7 @@ const formatUser = user => (`${user.profile.firstName} ${user.profile.lastName} 
 
 const auditFormat = printf((arg) => {
     Object.keys(arg).forEach((key) => {
-        if (!allowdKeysAudit.includes(key)) {
+        if (!allowedKeysAudit.includes(key)) {
             throw new Error(`${key} not allowed in audit logs`);
         }
     });
@@ -110,7 +110,7 @@ const appLogToString = (arg) => {
 
 const appFormat = printf((arg) => {
     Object.keys(arg).forEach((key) => {
-        if (!allowdKeysApp.includes(key)) {
+        if (!allowedKeysApp.includes(key)) {
             throw new Error(`${key} not allowed in application logs`);
         }
     });

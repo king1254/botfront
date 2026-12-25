@@ -26,6 +26,9 @@ if (Meteor.isServer) {
 
     import formsResolver from '../../graphql/forms/formResolver';
     import projectResolver from '../../graphql/project/projectResolver';
+    import conversationsFunnelResolver from '../../graphql/conversations/resolvers/conversationsFunnelResolver';
+    import configResolver from '../../graphql/config/configResolver';
+    import trackerStoreResolver from '../../graphql/trackerStore/resolvers/trackerStoreResolver';
 
 
     import { setScopes } from '../../../lib/scopes';
@@ -338,7 +341,48 @@ if (Meteor.isServer) {
             args: { projectId },
             acceptedRoles: otherRoles.importX,
         },
-        
+        {
+            name: 'conversationsFunnel',
+            query: conversationsFunnelResolver.Query.conversationsFunnel,
+            args: { projectId },
+            acceptedRoles: readers.analytics,
+        },
+        {
+            name: 'getConfig',
+            query: configResolver.Query.getConfig,
+            args: { projectId },
+            acceptedRoles: readers.projects,
+        },
+        {
+            name: 'trackerStore',
+            query: trackerStoreResolver.Query.trackerStore,
+            args: { projectId, senderId: 'test' },
+            acceptedRoles: readers.incoming,
+        },
+        {
+            name: 'insertTrackerStore',
+            query: trackerStoreResolver.Mutation.insertTrackerStore,
+            args: { projectId, senderId: 'test', tracker: {} },
+            acceptedRoles: writers.incoming,
+        },
+        {
+            name: 'updateTrackerStore',
+            query: trackerStoreResolver.Mutation.updateTrackerStore,
+            args: { projectId, senderId: 'test', tracker: {} },
+            acceptedRoles: writers.incoming,
+        },
+        {
+            name: 'submitForm',
+            query: formsResolver.Mutation.submitForm,
+            args: { projectId },
+            acceptedRoles: writers.incoming,
+        },
+        {
+            name: 'importSubmissions',
+            query: formsResolver.Mutation.importSubmissions,
+            args: { projectId, form_results: [] },
+            acceptedRoles: otherRoles.importX,
+        },
     ];
 
     if (Meteor.isServer) {

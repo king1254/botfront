@@ -188,6 +188,7 @@ Meteor.methods({
 
     'nlu.upsertRegexFeature'(modelId, item) {
         check(modelId, String);
+        checkIfCan('nlu-data:w', getProjectIdFromModelId(modelId));
         check(item, Object);
         try {
             RegExp(item.pattern);
@@ -214,6 +215,7 @@ Meteor.methods({
 
     'nlu.deleteRegexFeature'(modelId, itemId) {
         check(modelId, String);
+        checkIfCan('nlu-data:w', getProjectIdFromModelId(modelId));
         check(itemId, String);
         return NLUModels.update(
             { _id: modelId },
@@ -327,22 +329,18 @@ if (Meteor.isServer) {
             // check the default language of project and the language of model
             const projectDefaultLanguage = Projects.findOne({ _id: projectId });
             if (language !== projectDefaultLanguage.defaultLanguage) {
-                try {
-                    NLUModels.remove({ projectId, language });
-                    auditLog('Nlu removed model', {
-                        user: Meteor.user(),
-                        projectId,
-                        type: 'deleted',
-                        operation: 'nlu-model-deleted',
-                        resType: 'nlu-data',
-                    });
-                    return Projects.update(
-                        { _id: projectId },
-                        { $pull: { languages: language } },
-                    );
-                } catch (e) {
-                    throw e;
-                }
+                NLUModels.remove({ projectId, language });
+                auditLog('Nlu removed model', {
+                    user: Meteor.user(),
+                    projectId,
+                    type: 'deleted',
+                    operation: 'nlu-model-deleted',
+                    resType: 'nlu-data',
+                });
+                return Projects.update(
+                    { _id: projectId },
+                    { $pull: { languages: language } },
+                );
             }
             throw new Meteor.Error('409', 'The default language cannot be deleted');
         },

@@ -155,34 +155,30 @@ if (Meteor.isServer) {
         'project.markTrainingStarted'(projectId) {
             checkIfCan('nlu-data:x', projectId);
             check(projectId, String);
-            try {
-                const projectBefore = Projects.findOne({ _id: projectId });
-                const result = Projects.update(
-                    { _id: projectId },
-                    {
-                        $set: {
-                            training: {
-                                instanceStatus: 'training',
-                                startTime: new Date(),
-                            },
+            const projectBefore = Projects.findOne({ _id: projectId });
+            const result = Projects.update(
+                { _id: projectId },
+                {
+                    $set: {
+                        training: {
+                            instanceStatus: 'training',
+                            startTime: new Date(),
                         },
                     },
-                );
-                const projectAfter = Projects.findOne({ _id: projectId });
-                auditLog('Marked trainning as started', {
-                    user: Meteor.user(),
-                    resId: projectId,
-                    projectId,
-                    type: 'updated',
-                    operation: 'project-updated',
-                    before: { project: projectBefore },
-                    after: { project: projectAfter },
-                    resType: 'project',
-                });
-                return result;
-            } catch (e) {
-                throw e;
-            }
+                },
+            );
+            const projectAfter = Projects.findOne({ _id: projectId });
+            auditLog('Marked trainning as started', {
+                user: Meteor.user(),
+                resId: projectId,
+                projectId,
+                type: 'updated',
+                operation: 'project-updated',
+                before: { project: projectBefore },
+                after: { project: projectAfter },
+                resType: 'project',
+            });
+            return result;
         },
 
         'project.markTrainingStopped'(projectId, status, error) {
@@ -191,34 +187,30 @@ if (Meteor.isServer) {
             check(status, String);
             check(error, Match.Optional(String));
 
-            try {
-                const set = {
-                    training: {
-                        status,
-                        instanceStatus: 'notTraining',
-                        endTime: new Date(),
-                    },
-                };
-                if (error) {
-                    set.training.message = error;
-                }
-                const projectBefore = Projects.findOne({ _id: projectId });
-                const result = Projects.update({ _id: projectId }, { $set: set });
-                const projectAfter = Projects.findOne({ _id: projectId });
-                auditLog('Marked trainning as stopped', {
-                    user: Meteor.user(),
-                    resId: projectId,
-                    type: 'updated',
-                    projectId,
-                    operation: 'project-updated',
-                    before: { projectBefore },
-                    after: { projectAfter },
-                    resType: 'project',
-                });
-                return result;
-            } catch (e) {
-                throw e;
+            const set = {
+                training: {
+                    status,
+                    instanceStatus: 'notTraining',
+                    endTime: new Date(),
+                },
+            };
+            if (error) {
+                set.training.message = error;
             }
+            const projectBefore = Projects.findOne({ _id: projectId });
+            const result = Projects.update({ _id: projectId }, { $set: set });
+            const projectAfter = Projects.findOne({ _id: projectId });
+            auditLog('Marked trainning as stopped', {
+                user: Meteor.user(),
+                resId: projectId,
+                type: 'updated',
+                projectId,
+                operation: 'project-updated',
+                before: { projectBefore },
+                after: { projectAfter },
+                resType: 'project',
+            });
+            return result;
         },
 
         async 'project.getDefaultLanguage'(projectId) {

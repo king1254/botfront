@@ -197,6 +197,8 @@ export const upsertTrackerStore = async ({
         failed = !ok;
         inserted = upserted;
     } catch (e) {
+        // eslint-disable-next-line no-console
+        console.log('Tracker store update failed: ', e);
         failed = true;
     }
     return {

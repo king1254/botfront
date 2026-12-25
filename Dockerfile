@@ -20,6 +20,9 @@ RUN bash $SCRIPTS_FOLDER/build-meteor-bundle.sh
 # Use Debian, because nodegit is too hard to get to work with
 # Alpine >=3.8
 FROM node:12-buster-slim
+# Debian Buster is EOL: its packages moved to archive.debian.org
+RUN sed -i -e 's|deb.debian.org|archive.debian.org|g' -e 's|security.debian.org|archive.debian.org|g' -e '/buster-updates/d' /etc/apt/sources.list \
+    && echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99archive
 RUN apt-get update && apt-get install -y python g++ build-essential
 
 ENV APP_BUNDLE_FOLDER /opt/bundle

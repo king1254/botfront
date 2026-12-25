@@ -61,20 +61,21 @@ export const createProject = (item) => {
 Projects.attachSchema(ProjectsSchema);
 
 if (Meteor.isServer) {
+    // any of these on a project lets a user see the project's basic info (incl. training status)
+    const projectViewerRoles = [
+        'nlu-data:r',
+        'responses:r',
+        'users:r',
+        'roles:r',
+        'nlu-data:x',
+        'global-settings:r',
+        'export:x',
+        'import:x',
+        'git-credentials:r',
+    ];
+
     Meteor.publish('projects', function (projectId) {
-        if (
-            !getUserScopes(this.userId, [
-                'nlu-data:r',
-                'responses:r',
-                'users:r',
-                'roles:r',
-                'nlu-data:x',
-                'global-settings:r',
-                'export:x',
-                'import:x',
-                'git-credentials:r',
-            ]).includes(projectId)
-        ) {
+        if (!getUserScopes(this.userId, projectViewerRoles).includes(projectId)) {
             return this.ready();
         }
         check(projectId, Match.Optional(String));
@@ -137,7 +138,7 @@ if (Meteor.isServer) {
 
     Meteor.publish('training.status', function (projectId) {
         check(projectId, String);
-
-        return Projects.find({ projectId }, { fields: { 'training.instanceStatus': 1 } });
+        if (!getUserScopes(this.userId, projectViewerRoles).includes(projectId)) return this.ready();
+        return Projects.find({ _id: projectId }, { fields: { 'training.instanceStatus': 1 } });
     });
 }

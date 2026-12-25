@@ -58,6 +58,7 @@ export const isUserPermissionGlobal = isUserPermissionGlobalExport;
 export const getScopesForUser = getScopesForUserExport;
 export const can = canExport;
 export const checkIfCan = checkIfCanExport;
+export { checkIfExternalOrCan } from '../api/roles/roles';
 export const areScopeReady = areScopeReadyExport;
 export const setScopes = setScopesExport;
 export const Can = CanExport;

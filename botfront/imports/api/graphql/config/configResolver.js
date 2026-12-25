@@ -2,11 +2,13 @@ import yaml from 'js-yaml';
 import mongoose from 'mongoose';
 import { Credentials, Endpoints, Projects } from './config.models.js';
 import { getWebchatRules } from './webchatProps';
+import { checkIfExternalOrCan } from '../../../lib/scopes';
 
 export default {
     Query: {
-        getConfig: async (_root, args) => {
+        getConfig: async (_root, args, context) => {
             const { projectId, environment, output } = args;
+            checkIfExternalOrCan('projects:r', projectId, context.user);
             const query = !environment || environment === 'development'
                 ? {
                     $or: [
@@ -28,22 +30,16 @@ export default {
             const { chatWidgetSettings } = project;
             const props = { ...chatWidgetSettings, rules };
             credentials = yaml.safeLoad(credentials);
-            const webchatPlusInput = credentials['rasa_addons.core.channels.webchat_plus.WebchatPlusInput'];
-            const webchatInput = credentials['rasa_addons.core.channels.webchat.WebchatInput'];
-            const restPlusInput = credentials['rasa_addons.core.channels.rest_plus.BotfrontRestPlusInput'];
-            const restInput = credentials['rasa_addons.core.channels.rest.BotfrontRestInput'];
-            if (webchatInput !== undefined) {
-                credentials['rasa_addons.core.channels.webchat.WebchatInput'] = { ...(webchatInput || {}), props };
-            }
-            if (restInput !== undefined) {
-                credentials['rasa_addons.core.channels.rest.BotfrontRestInput'] = { ...(restInput || {}), props };
-            }
-            if (webchatPlusInput !== undefined) {
-                credentials['rasa_addons.core.channels.webchat_plus.WebchatPlusInput'] = { ...(webchatPlusInput || {}), props };
-            }
-            if (restPlusInput !== undefined) {
-                credentials['rasa_addons.core.channels.rest_plus.BotfrontRestPlusInput'] = { ...(restPlusInput || {}), props };
-            }
+            [
+                'rasa_addons.core.channels.webchat.WebchatInput',
+                'rasa_addons.core.channels.rest.BotfrontRestInput',
+                'rasa_addons.core.channels.webchat_plus.WebchatPlusInput',
+                'rasa_addons.core.channels.rest_plus.BotfrontRestPlusInput',
+            ].forEach((channel) => {
+                if (credentials[channel] !== undefined) {
+                    credentials[channel] = { ...(credentials[channel] || {}), props };
+                }
+            });
             // parse yaml unless yaml query param was passed
             if (output !== 'yaml') {
                 endpoints = yaml.safeLoad(endpoints);

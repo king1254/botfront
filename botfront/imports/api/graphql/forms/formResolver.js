@@ -6,7 +6,7 @@ import {
     submitForm,
     importSubmissions,
 } from './mongo/forms';
-import { checkIfCan } from '../../../lib/scopes';
+import { checkIfCan, checkIfExternalOrCan } from '../../../lib/scopes';
 import { auditLog } from '../../../../server/logger';
 import { addMeteorUserToCall } from '../utils/index';
 
@@ -52,10 +52,14 @@ export default {
         },
     },
     Mutation: {
-        // eslint-disable-next-line no-unused-vars
-        submitForm: async (_root, args, context) => submitForm(args),
-        // eslint-disable-next-line no-unused-vars
-        importSubmissions: async (_root, args, context) => importSubmissions(args),
+        submitForm: async (_root, args, context) => {
+            checkIfExternalOrCan('incoming:w', args.projectId, context.user);
+            return submitForm(args);
+        },
+        importSubmissions: async (_root, args, context) => {
+            checkIfExternalOrCan('import:x', args.projectId, context.user);
+            return importSubmissions(args);
+        },
         upsertForm: async (_, args, context) => {
             checkIfCan('stories:w', args.form.projectId, context.user._id);
             const { status, value } = await addMeteorUserToCall(context.user, () => upsertForm(args));

@@ -1,6 +1,7 @@
 import path from 'path';
 import { promisify } from 'util';
 import fs from 'fs';
+import crypto from 'crypto';
 import axios from 'axios';
 import yaml from 'js-yaml';
 export const BF_CONFIG_DIR = '.botfront';
@@ -217,6 +218,8 @@ export function updateProjectFile({
         ...config.env || {},
         ...env,
     };
+    // Botfront rejects unauthenticated GraphQL calls without it; Rasa reads it from the same .env
+    if (!config.env.api_key) config.env.api_key = crypto.randomBytes(24).toString('hex');
     if (!leaveMongoUrl) {
         if (enableMongoAuth) {
             Object.assign(config.env, {

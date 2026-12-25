@@ -182,6 +182,34 @@ if (Meteor.isServer) {
             args: [modelId],
         },
         {
+            name: 'nlu.upsertRegexFeature',
+            roles: writers.nluData,
+            before: async (done) => {
+                await NLUModels.remove({ _id: modelId });
+                await NLUModels.insert({ _id: modelId, projectId, language });
+                done();
+            },
+            after: async (done) => {
+                await NLUModels.remove({ _id: modelId });
+                done();
+            },
+            args: [modelId],
+        },
+        {
+            name: 'nlu.deleteRegexFeature',
+            roles: writers.nluData,
+            before: async (done) => {
+                await NLUModels.remove({ _id: modelId });
+                await NLUModels.insert({ _id: modelId, projectId, language });
+                done();
+            },
+            after: async (done) => {
+                await NLUModels.remove({ _id: modelId });
+                done();
+            },
+            args: [modelId],
+        },
+        {
             name: 'nlu.upsertEntityGazette',
             roles: writers.nluData,
             before: async (done) => {
